@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Puzzle Task</title>
+<style>
+  :root {
+    --ink: #1a2433;
+    --paper: #f7f4ed;
+    --card: #ffffff;
+    --accent: #2f5d62;
+    --accent-soft: #e3ede5;
+    --gold: #c08a2d;
+    --line: #d9d2c4;
+    --muted: #6f6a5e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    line-height: 1.5;
+  }
+  .stage {
+    width: 100%;
+    max-width: 540px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 40px 36px;
+    box-shadow: 0 18px 40px -28px rgba(26,36,51,0.5);
+  }
+  .eyebrow {
+    font-family: 'SF Mono', 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 27px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 14px;
+  }
+  p { color: var(--ink); margin-bottom: 14px; }
+  p.sub { color: var(--muted); font-size: 15px; }
+  ul { margin: 0 0 18px 20px; color: var(--muted); font-size: 15px; }
+  li { margin-bottom: 7px; }
+  label.field { display: block; font-size: 14px; color: var(--muted); margin-bottom: 7px; }
+  input[type=text] {
+    width: 100%;
+    font-family: inherit;
+    font-size: 17px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fdfcf9;
+    color: var(--ink);
+    margin-bottom: 18px;
+  }
+  input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  button {
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: 9px;
+    padding: 13px 22px;
+    cursor: pointer;
+    transition: transform 0.06s ease, background 0.15s ease;
+  }
+  button:active { transform: translateY(1px); }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+  .btn-primary:hover { background: #274e52; }
+  .btn-primary:disabled { background: #b9c4bb; cursor: not-allowed; }
+  .row { display: flex; gap: 12px; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    flex: 1;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-solve { background: var(--accent); color: #fff; flex: 2; }
+  .btn-solve:hover { background: #274e52; }
+
+  /* progress */
+  .progress {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 26px;
+  }
+  .pip {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .pip.done { background: var(--accent); }
+  .pip.current { background: var(--gold); }
+
+  /* the scrambled letters */
+  .scramble {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 14px 0 28px;
+    flex-wrap: wrap;
+  }
+  .tile {
+    width: 52px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-soft);
+    border: 1px solid #cdddd0;
+    border-radius: 10px;
+    font-size: 30px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .counter {
+    text-align: center;
+    font-family: 'SF Mono', 'Courier New', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 22px;
+  }
+  .feedback {
+    text-align: center;
+    min-height: 22px;
+    font-size: 15px;
+    margin-bottom: 14px;
+    color: var(--gold);
+  }
+  .hidden { display: none; }
+
+  /* results */
+  table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  td.num { font-family: 'SF Mono','Courier New',monospace; text-align: right; }
+  .imp-row { background: #fbf3e6; }
+  .export {
+    width: 100%;
+    font-family: 'SF Mono','Courier New',monospace;
+    font-size: 12px;
+    height: 120px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px;
+    background: #fdfcf9;
+    color: var(--ink);
+    margin-bottom: 16px;
+    resize: vertical;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+/* ----------------------------------------------------------
+   CONFIG — the anagram set.
+   solvable: list of accepted answers (uppercase).
+   impossible: true  => no valid answer exists.
+   Times are recorded per item from first render to solve/pass.
+   ---------------------------------------------------------- */
+const ITEMS = [
+  { scramble: "ATC",   answers: ["CAT","ACT"],           impossible: false },
+  { scramble: "ETSAL", answers: ["SLATE","STEAL","STALE","TALES","LEAST","TEALS"], impossible: false },
+  { scramble: "NROHT", answers: ["NORTH","THORN"],       impossible: false },
+  { scramble: "TPLAN", answers: ["PLANT"],               impossible: false },
+  { scramble: "CLOSP", answers: [],                      impossible: true  },
+  { scramble: "THROL", answers: [],                      impossible: true  },
+  { scramble: "DRWOL", answers: ["WORLD"],               impossible: false },
+];
+
+// Per-item time cap in seconds. After this, the item auto-advances
+// (recorded as capped). Keeps a session from running away on the
+// impossible items. Applied identically to every participant.
+const CAP_SECONDS = 180;
+
+let participantCode = "";
+let idx = 0;
+let itemStart = 0;
+let capTimer = null;
+let tickTimer = null;
+const results = [];
+
+const card = document.getElementById("card");
+
+/* ---------- screens ---------- */
+
+function renderIntro() {
+  card.innerHTML = `
+    <div class="eyebrow">Research task · word puzzles</div>
+    <h1>Word Puzzle Task</h1>
+    <p>You'll see a series of scrambled words, one at a time. Rearrange the
+    letters to make a real English word.</p>
+    <ul>
+      <li>Type your answer and press <strong>Submit</strong>.</li>
+      <li>If you'd like to move on, press <strong>Skip</strong>.</li>
+      <li>Take as much or as little time as you like on each one.</li>
+    </ul>
+    <p class="sub">There are ${ITEMS.length} puzzles. It only takes a few minutes.</p>
+    <label class="field" for="code">Your participant code (ask the researcher)</label>
+    <input type="text" id="code" placeholder="e.g. C1" autocomplete="off" />
+    <button class="btn-primary" id="start">Start</button>
+  `;
+  const input = document.getElementById("code");
+  const startBtn = document.getElementById("start");
+  input.focus();
+  input.addEventListener("input", () => {
+    startBtn.disabled = input.value.trim() === "";
+  });
+  startBtn.disabled = true;
+  startBtn.addEventListener("click", () => {
+    participantCode = input.value.trim();
+    idx = 0;
+    renderItem();
+  });
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" && input.value.trim() !== "") startBtn.click();
+  });
+}
+
+function renderItem() {
+  const item = ITEMS[idx];
+  const pips = ITEMS.map((_, i) => {
+    const cls = i < idx ? "done" : (i === idx ? "current" : "");
+    return `<div class="pip ${cls}"></div>`;
+  }).join("");
+  const tiles = item.scramble.split("").map(ch => `<div class="tile">${ch}</div>`).join("");
+
+  card.innerHTML = `
+    <div class="progress">${pips}</div>
+    <div class="eyebrow">Puzzle ${idx + 1} of ${ITEMS.length}</div>
+    <div class="scramble">${tiles}</div>
+    <div class="counter" id="counter">0:00</div>
+    <div class="feedback" id="feedback"></div>
+    <label class="field" for="answer">Your answer</label>
+    <input type="text" id="answer" placeholder="Unscramble the word" autocomplete="off" autocapitalize="characters" />
+    <div class="row">
+      <button class="btn-ghost" id="skip">Skip</button>
+      <button class="btn-solve" id="submit">Submit</button>
+    </div>
+  `;
+
+  const answer = document.getElementById("answer");
+  const feedback = document.getElementById("feedback");
+  const counter = document.getElementById("counter");
+  answer.focus();
+
+  itemStart = performance.now();
+
+  // live counter
+  tickTimer = setInterval(() => {
+    const s = Math.floor((performance.now() - itemStart) / 1000);
+    counter.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }, 250);
+
+  // hard cap
+  capTimer = setTimeout(() => finishItem("capped"), CAP_SECONDS * 1000);
+
+  function trySubmit() {
+    const guess = answer.value.trim().toUpperCase();
+    if (guess === "") return;
+    if (item.answers.includes(guess)) {
+      finishItem("solved", guess);
+    } else {
+      feedback.textContent = "Not quite — keep trying, or press Skip.";
+      answer.select();
+    }
+  }
+
+  document.getElementById("submit").addEventListener("click", trySubmit);
+  answer.addEventListener("keydown", e => { if (e.key === "Enter") trySubmit(); });
+  document.getElementById("skip").addEventListener("click", () => finishItem("skipped"));
+}
+
+function finishItem(outcome, guess) {
+  clearTimeout(capTimer);
+  clearInterval(tickTimer);
+  const elapsed = (performance.now() - itemStart) / 1000;
+  results.push({
+    item: idx + 1,
+    scramble: ITEMS[idx].scramble,
+    impossible: ITEMS[idx].impossible,
+    outcome: outcome,
+    answer: guess || "",
+    seconds: Math.round(elapsed * 10) / 10,
+  });
+  idx++;
+  if (idx < ITEMS.length) {
+    renderItem();
+  } else {
+    renderDone();
+  }
+}
+
+function renderDone() {
+  card.innerHTML = `
+    <div class="eyebrow">All done</div>
+    <h1>Thank you</h1>
+    <p>That's every puzzle complete. Please send the results below to the
+    researcher (copy the text, or take a screenshot of this screen).</p>
+    <div id="resultTable"></div>
+    <label class="field" for="export">Results (copy this to the researcher)</label>
+    <textarea class="export" id="export" readonly></textarea>
+    <button class="btn-primary" id="copy">Copy results</button>
+  `;
+
+  // table
+  const rows = results.map(r => {
+    const out = r.outcome === "solved" ? `Solved (${r.answer})`
+              : r.outcome === "capped" ? "Time cap reached"
+              : r.outcome.charAt(0).toUpperCase() + r.outcome.slice(1);
+    return `<tr class="${r.impossible ? "imp-row" : ""}">
+      <td>${r.item}</td>
+      <td>${r.scramble}${r.impossible ? " ◆" : ""}</td>
+      <td>${out}</td>
+      <td class="num">${r.seconds}s</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("resultTable").innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Puzzle</th><th>Outcome</th><th>Time</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p class="sub" style="font-size:13px">◆ marks the items of primary interest.</p>
+  `;
+
+  // export text (tab-separated, easy to paste into a sheet)
+  const header = `Participant\t${participantCode}\nItem\tScramble\tImpossible\tOutcome\tAnswer\tSeconds`;
+  const lines = results.map(r =>
+    `${r.item}\t${r.scramble}\t${r.impossible ? "YES" : "no"}\t${r.outcome}\t${r.answer}\t${r.seconds}`
+  ).join("\n");
+  const blob = `${header}\n${lines}`;
+  const ta = document.getElementById("export");
+  ta.value = blob;
+
+  document.getElementById("copy").addEventListener("click", () => {
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(blob).then(
+        () => { document.getElementById("copy").textContent = "Copied ✓"; },
+        () => { document.getElementById("copy").textContent = ok ? "Copied ✓" : "Select the text and copy manually"; }
+      );
+    } else {
+      document.getElementById("copy").textContent = ok ? "Copied ✓" : "Select the text and copy manually";
+    }
+  });
+}
+
+renderIntro();
+</script>
+</body>
+</html>
